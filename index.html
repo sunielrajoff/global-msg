@@ -1,0 +1,1072 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connect - Chat App</title>
+
+<style>
+@property --prism-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes prismRotate {
+  from { --prism-angle: 0deg; }
+  to { --prism-angle: 360deg; }
+}
+
+@keyframes spectrumSpin {
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.96); opacity: 0.62; }
+  33% { transform: translate(-46%, -53%) rotate(120deg) scale(1.12); opacity: 0.85; }
+  66% { transform: translate(-54%, -47%) rotate(240deg) scale(1.04); opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) rotate(360deg) scale(0.96); opacity: 0.62; }
+}
+
+@keyframes fractalDrift {
+  0% { transform: translate(0%, 0%) rotate(0deg) scale(1); }
+  25% { transform: translate(6%, -5%) rotate(90deg) scale(1.14); }
+  50% { transform: translate(-5%, 6%) rotate(180deg) scale(0.95); }
+  75% { transform: translate(-6%, -4%) rotate(270deg) scale(1.1); }
+  100% { transform: translate(0%, 0%) rotate(360deg) scale(1); }
+}
+
+@keyframes prismSheen {
+  0% { transform: translateX(-120%) skewX(-24deg); opacity: 0; }
+  20% { opacity: 0.55; }
+  50% { opacity: 0.25; }
+  80% { opacity: 0.5; }
+  100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+}
+
+@keyframes spectrumFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+}
+
+html {
+  background: #000000;
+}
+
+body {
+  background: #000000;
+  color: #f8fafc;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+
+#prismBg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Line-free rotating fractal spectral prism glow (fallback behind WebGL canvas) */
+body::before {
+  content: "";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 140vmax;
+  height: 140vmax;
+  pointer-events: none;
+  z-index: -3;
+  background:
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(255, 0, 128, 0.22) 0deg,
+      rgba(255, 140, 0, 0.16) 15deg,
+      rgba(255, 238, 88, 0.12) 30deg,
+      rgba(0, 245, 160, 0.18) 45deg,
+      rgba(0, 217, 245, 0.22) 60deg,
+      rgba(99, 102, 241, 0.2) 75deg,
+      rgba(168, 85, 247, 0.22) 90deg,
+      rgba(255, 0, 128, 0.22) 120deg
+    );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 38%, transparent 66%);
+  mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.55) 38%, transparent 66%);
+  filter: blur(72px) saturate(165%);
+  opacity: 0.72;
+  animation: spectrumSpin 26s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Soft drifting prismatic refraction blooms (fallback, no lines) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -18vmax;
+  pointer-events: none;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 28% 30%, rgba(56, 189, 248, 0.28) 0%, transparent 32%),
+    radial-gradient(circle at 72% 28%, rgba(236, 72, 153, 0.26) 0%, transparent 34%),
+    radial-gradient(circle at 64% 72%, rgba(16, 185, 129, 0.24) 0%, transparent 34%),
+    radial-gradient(circle at 30% 74%, rgba(139, 92, 246, 0.28) 0%, transparent 35%),
+    radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.14) 0%, transparent 28%);
+  filter: blur(68px) saturate(155%);
+  mix-blend-mode: screen;
+  opacity: 0.8;
+  animation: fractalDrift 22s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+.container {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 500px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(rgba(9, 12, 26, 0.78), rgba(7, 10, 22, 0.84)) padding-box,
+    conic-gradient(
+      from var(--prism-angle),
+      #ff3d81,
+      #ff9f1c,
+      #ffe066,
+      #2ec4b6,
+      #38bdf8,
+      #6366f1,
+      #c084fc,
+      #ff3d81
+    ) border-box;
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, 0.68),
+    -12px 0 36px rgba(56, 189, 248, 0.2),
+    12px 0 36px rgba(236, 72, 153, 0.2),
+    0 0 24px rgba(139, 92, 246, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  animation: prismRotate 10s linear infinite;
+}
+
+/* Refracted light beam sweeping across the glass surface */
+.container::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      110deg,
+      transparent 34%,
+      rgba(255, 0, 128, 0.08) 42%,
+      rgba(255, 215, 0, 0.07) 47%,
+      rgba(0, 245, 212, 0.09) 51%,
+      rgba(56, 189, 248, 0.1) 55%,
+      rgba(168, 85, 247, 0.08) 59%,
+      transparent 68%
+    );
+  mix-blend-mode: screen;
+  animation: prismSheen 9s ease-in-out infinite;
+}
+
+/* Subtle corner prism facet glow */
+.container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 28%),
+    linear-gradient(315deg, rgba(56, 189, 248, 0.08) 0%, transparent 32%);
+}
+
+header,
+.auth,
+#chat {
+  position: relative;
+  z-index: 1;
+}
+
+header {
+  background:
+    linear-gradient(
+      125deg,
+      rgba(124, 58, 237, 0.85),
+      rgba(37, 99, 235, 0.85),
+      rgba(8, 145, 178, 0.82),
+      rgba(190, 24, 93, 0.8),
+      rgba(124, 58, 237, 0.85)
+    );
+  background-size: 320% 320%;
+  animation: spectrumFlow 12s ease infinite;
+  padding: 20px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 -1px 18px rgba(56, 189, 248, 0.25);
+}
+
+header h1 {
+  font-size: 25px;
+  text-shadow:
+    -1px 0 6px rgba(56, 189, 248, 0.55),
+    1px 0 6px rgba(244, 114, 182, 0.55);
+}
+
+header p {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #e0f2fe;
+}
+
+.auth {
+  padding: 25px;
+  background:
+    linear-gradient(160deg, rgba(168, 85, 247, 0.05), transparent 45%, rgba(56, 189, 248, 0.05));
+}
+
+.auth h2 {
+  margin-bottom: 20px;
+  text-align: center;
+  color: #f8fafc;
+  text-shadow: 0 0 18px rgba(125, 211, 252, 0.3);
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 13px;
+  border: 1px solid rgba(165, 180, 252, 0.28);
+  background: rgba(6, 9, 22, 0.72);
+  color: #f8fafc;
+  border-radius: 8px;
+  outline: none;
+  font-size: 15px;
+  box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+input::placeholder {
+  color: rgba(203, 213, 225, 0.62);
+}
+
+input:focus {
+  background: rgba(9, 13, 30, 0.88);
+  border-color: rgba(56, 189, 248, 0.8);
+  box-shadow:
+    0 0 0 2px rgba(56, 189, 248, 0.2),
+    -4px 0 14px rgba(56, 189, 248, 0.22),
+    4px 0 14px rgba(232, 121, 249, 0.22),
+    inset 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+button {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 13px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: linear-gradient(120deg, #6d28d9, #2563eb, #0891b2, #c026d3, #6d28d9);
+  background-size: 300% 300%;
+  animation: spectrumFlow 10s ease infinite;
+  color: #ffffff;
+  font-size: 15px;
+  box-shadow:
+    0 4px 18px rgba(79, 70, 229, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+button:hover {
+  filter: brightness(1.12) saturate(1.15);
+  box-shadow:
+    -4px 0 18px rgba(56, 189, 248, 0.42),
+    4px 0 18px rgba(236, 72, 153, 0.42),
+    0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+.auth button {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.switch {
+  text-align: center;
+  margin-top: 12px;
+  color: #7dd3fc;
+  cursor: pointer;
+  font-size: 14px;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.switch:hover {
+  color: #f0abfc;
+  text-shadow: 0 0 12px rgba(240, 171, 252, 0.55);
+}
+
+#chat {
+  display: none;
+}
+
+.chat-header {
+  padding: 15px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(23, 37, 84, 0.72),
+      rgba(49, 16, 78, 0.68),
+      rgba(12, 74, 110, 0.72)
+    );
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(165, 243, 252, 0.22);
+}
+
+.chat-header small {
+  color: #bae6fd;
+  overflow-wrap: anywhere;
+}
+
+#logout {
+  background: linear-gradient(120deg, #be123c, #dc2626, #9333ea, #be123c);
+  background-size: 260% 260%;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+}
+
+#logout:hover {
+  box-shadow:
+    -3px 0 16px rgba(244, 63, 94, 0.5),
+    3px 0 16px rgba(192, 132, 252, 0.45);
+}
+
+#messages {
+  height: 420px;
+  overflow-y: auto;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.08), transparent 40%),
+    radial-gradient(circle at 88% 72%, rgba(232, 121, 249, 0.08), transparent 42%),
+    rgba(6, 9, 20, 0.35);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 211, 252, 0.45) transparent;
+}
+
+#messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+#messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#messages::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #38bdf8, #a855f7, #f472b6);
+}
+
+.message {
+  background:
+    linear-gradient(145deg, rgba(30, 41, 69, 0.72), rgba(18, 25, 48, 0.76));
+  border: 1px solid rgba(148, 163, 255, 0.24);
+  padding: 12px;
+  border-radius: 12px;
+  max-width: 85%;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.message.mine {
+  align-self: flex-end;
+  background:
+    linear-gradient(125deg, rgba(109, 40, 217, 0.86), rgba(37, 99, 235, 0.86), rgba(8, 145, 178, 0.86));
+  background-size: 240% 240%;
+  animation: spectrumFlow 14s ease infinite;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  box-shadow:
+    -3px 0 14px rgba(56, 189, 248, 0.22),
+    3px 0 14px rgba(192, 132, 252, 0.24),
+    0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.sender {
+  font-size: 12px;
+  font-weight: bold;
+  color: #a5f3fc;
+  margin-bottom: 6px;
+}
+
+.message p {
+  line-height: 1.5;
+}
+
+.time {
+  font-size: 10px;
+  color: #e2e8f0;
+  opacity: 0.82;
+  text-align: right;
+  margin-top: 6px;
+}
+
+.composer {
+  padding: 15px;
+  display: flex;
+  gap: 8px;
+  background: rgba(5, 8, 18, 0.72);
+  border-top: 1px solid transparent;
+  border-image: linear-gradient(
+    90deg,
+    rgba(255, 61, 129, 0.55),
+    rgba(255, 224, 102, 0.45),
+    rgba(46, 196, 182, 0.5),
+    rgba(56, 189, 248, 0.55),
+    rgba(192, 132, 252, 0.55)
+  ) 1;
+}
+
+.composer input {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.composer button {
+  flex-shrink: 0;
+}
+
+#status {
+  text-align: center;
+  color: #fde047;
+  padding: 10px;
+  font-size: 13px;
+  text-shadow: 0 0 10px rgba(253, 224, 71, 0.32);
+}
+
+@media(max-width: 400px) {
+  #messages { height: 55vh; }
+  .composer { padding: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after,
+  .container,
+  .container::before,
+  header,
+  button,
+  .message.mine {
+    animation: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="prismBg" aria-hidden="true"></canvas>
+
+<div class="container">
+
+<header>
+  <h1>💬 Connect</h1>
+  <p>Real-time messaging application</p>
+</header>
+
+<!-- LOGIN / REGISTER -->
+<div class="auth" id="auth">
+
+  <h2 id="authTitle">Welcome Back</h2>
+
+  <form id="authForm">
+    <input
+      type="email"
+      id="email"
+      placeholder="Email address"
+      required
+      autocomplete="email"
+    >
+
+    <input
+      type="password"
+      id="password"
+      placeholder="Password (minimum 6 characters)"
+      minlength="6"
+      required
+      autocomplete="current-password"
+    >
+
+    <button type="submit" id="authButton">
+      Login
+    </button>
+  </form>
+
+  <div class="switch" id="switchMode">
+    New user? Create an account
+  </div>
+
+  <p id="status"></p>
+</div>
+
+<!-- CHAT -->
+<div id="chat">
+
+  <div class="chat-header">
+    <div>
+      <strong>💬 Global Chat</strong><br>
+      <small id="userEmail"></small>
+    </div>
+
+    <button id="logout">Logout</button>
+  </div>
+
+  <div id="messages">
+    <p>Loading messages...</p>
+  </div>
+
+  <form class="composer" id="messageForm">
+    <input
+      type="text"
+      id="messageInput"
+      placeholder="Type a message..."
+      maxlength="2000"
+      required
+    >
+
+    <button type="submit">Send</button>
+  </form>
+
+  <p id="chatStatus"></p>
+
+</div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+<script>
+
+// YOUR FIREBASE CONFIGURATION
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBV6OTKYDwFYqJhG6-zgW5zP0f9vxr5Aug",
+  authDomain: "messagner-ff6cd.firebaseapp.com",
+  databaseURL: "https://messagner-ff6cd-default-rtdb.firebaseio.com",
+  projectId: "messagner-ff6cd",
+  storageBucket: "messagner-ff6cd.firebasestorage.app",
+  messagingSenderId: "710890458333",
+  appId: "1:710890458333:web:43582c8f63f26223075f34",
+  measurementId: "G-7KGJJRWN26"
+};
+
+// INITIALIZE FIREBASE
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database();
+
+const authBox = document.getElementById("auth");
+const chatBox = document.getElementById("chat");
+const status = document.getElementById("status");
+
+let isRegister = false;
+let currentUser = null;
+let messagesRef = null;
+let messagesListener = null;
+
+// LOGIN / REGISTER SWITCH
+document.getElementById("switchMode").onclick = () => {
+  isRegister = !isRegister;
+
+  document.getElementById("authTitle").textContent =
+    isRegister ? "Create Account" : "Welcome Back";
+
+  document.getElementById("authButton").textContent =
+    isRegister ? "Register" : "Login";
+
+  document.getElementById("switchMode").textContent =
+    isRegister
+      ? "Already have an account? Login"
+      : "New user? Create an account";
+
+  document.getElementById("password").autocomplete =
+    isRegister ? "new-password" : "current-password";
+
+  status.textContent = "";
+};
+
+// LOGIN / REGISTER
+document.getElementById("authForm").onsubmit = async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  status.textContent = "Please wait...";
+
+  try {
+    if (isRegister) {
+      await auth.createUserWithEmailAndPassword(email, password);
+    } else {
+      await auth.signInWithEmailAndPassword(email, password);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  }
+};
+
+// AUTH STATE
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+
+  if (user) {
+    authBox.style.display = "none";
+    chatBox.style.display = "block";
+
+    document.getElementById("userEmail").textContent =
+      user.email || "User";
+
+    loadMessages();
+  } else {
+    stopMessages();
+    authBox.style.display = "block";
+    chatBox.style.display = "none";
+  }
+});
+
+// LOAD REALTIME MESSAGES
+function loadMessages() {
+  stopMessages();
+
+  messagesRef = db.ref("messages")
+    .orderByChild("createdAt")
+    .limitToLast(100);
+
+  messagesListener = snapshot => {
+    const messages = [];
+
+    snapshot.forEach(child => {
+      messages.push({
+        id: child.key,
+        ...child.val()
+      });
+    });
+
+    renderMessages(messages);
+  };
+
+  messagesRef.on("value", messagesListener, error => {
+    document.getElementById("chatStatus").textContent =
+      "Could not load messages: " + error.message;
+  });
+}
+
+function stopMessages() {
+  if (messagesRef && messagesListener) {
+    messagesRef.off("value", messagesListener);
+  }
+
+  messagesRef = null;
+  messagesListener = null;
+}
+
+// DISPLAY MESSAGES SAFELY
+function renderMessages(messages) {
+  const box = document.getElementById("messages");
+  box.innerHTML = "";
+
+  messages.forEach(msg => {
+    const item = document.createElement("div");
+
+    item.className = "message" +
+      (msg.uid === currentUser.uid ? " mine" : "");
+
+    const sender = document.createElement("div");
+    sender.className = "sender";
+    sender.textContent = msg.email || "User";
+
+    const content = document.createElement("p");
+    content.textContent = msg.text || "";
+
+    const time = document.createElement("div");
+    time.className = "time";
+
+    time.textContent = msg.createdAt
+      ? new Date(msg.createdAt).toLocaleString()
+      : "";
+
+    item.append(sender, content, time);
+    box.appendChild(item);
+  });
+
+  box.scrollTop = box.scrollHeight;
+}
+
+// SEND MESSAGE
+document.getElementById("messageForm").onsubmit = async e => {
+  e.preventDefault();
+
+  if (!currentUser) return;
+
+  const input = document.getElementById("messageInput");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  input.disabled = true;
+
+  try {
+    await db.ref("messages").push({
+      uid: currentUser.uid,
+      email: currentUser.email || "User",
+      text: message,
+      createdAt: firebase.database.ServerValue.TIMESTAMP
+    });
+
+    input.value = "";
+    document.getElementById("chatStatus").textContent = "";
+  } catch (error) {
+    document.getElementById("chatStatus").textContent =
+      "Send failed: " + error.message;
+  } finally {
+    input.disabled = false;
+    input.focus();
+  }
+};
+
+// LOGOUT
+document.getElementById("logout").onclick = async () => {
+  await auth.signOut();
+};
+
+</script>
+
+<!-- Detailed Fractal Prism Motion Shader (Purely Visual Background) -->
+<script>
+(() => {
+  const canvas = document.getElementById("prismBg");
+  if (!canvas) return;
+
+  const gl = canvas.getContext("webgl", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: "low-power"
+  }) || canvas.getContext("experimental-webgl");
+
+  if (!gl) {
+    canvas.style.display = "none";
+    return;
+  }
+
+  const vertexSrc = `
+    attribute vec2 aPos;
+    void main() {
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const fragmentSrc = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+
+    uniform vec2 uRes;
+    uniform float uTime;
+    uniform vec2 uMouse;
+
+    const mat2 ROT = mat2(0.80, -0.60, 0.60, 0.80);
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    // Smooth fractal Brownian motion (no hard lines or grid artifacts)
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.52;
+      for (int i = 0; i < 5; i++) {
+        v += a * noise(p);
+        p = ROT * p * 2.04 + vec2(1.7, 9.2);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    // Continuous full-spectrum prism palette
+    vec3 spectrum(float t) {
+      vec3 a = vec3(0.50, 0.50, 0.52);
+      vec3 b = vec3(0.50, 0.48, 0.50);
+      vec3 c = vec3(1.00, 1.00, 1.00);
+      vec3 d = vec3(0.02, 0.34, 0.67);
+      return a + b * cos(6.2831853 * (c * t + d));
+    }
+
+    // Domain-warped fractal prism light density + phase
+    vec2 prismField(vec2 p, float t) {
+      // Gentle radial breathing without sharp mirrors
+      float r = length(p);
+      float swirl = 0.42 * sin(t * 0.22 - r * 1.45);
+      float cs = cos(swirl), sn = sin(swirl);
+      p = mat2(cs, -sn, sn, cs) * p;
+
+      // Primary recursive domain warp
+      vec2 q = vec2(
+        fbm(p * 1.15 + vec2(0.0, t * 0.11)),
+        fbm(p * 1.15 + vec2(5.2, -t * 0.09))
+      );
+
+      // Secondary deep fractal fold
+      vec2 w = vec2(
+        fbm(p * 1.45 + 3.2 * q + vec2(1.7 + t * 0.08, 9.2)),
+        fbm(p * 1.45 + 3.2 * q + vec2(8.3, 2.8 - t * 0.07))
+      );
+
+      float f = fbm(p * 1.2 + 2.75 * w + vec2(t * 0.05, -t * 0.04));
+
+      // Soft luminous caustic ridge from interference
+      float ridge = 1.0 - abs(f * 2.0 - 1.0);
+      float caustic = pow(max(clamp(ridge, 0.0, 1.0), 0.0001), 3.6);
+
+      // Secondary fine fractal shimmer layered gently inside
+      float detail = fbm(p * 2.8 + 4.1 * w - vec2(t * 0.09, t * 0.06));
+      float innerGlow = pow(max(clamp(1.0 - abs(detail * 2.0 - 1.0), 0.0, 1.0), 0.0001), 4.8);
+
+      float density = caustic * 0.90 + innerGlow * 0.60;
+      float phase = f * 1.45 + length(q) * 0.60 + length(w) * 0.40 + t * 0.065;
+      return vec2(density, phase);
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
+      float t = uTime;
+
+      // Subtle pointer-driven optical refraction bend
+      vec2 m = (uMouse - 0.5) * 0.35;
+      vec2 p = uv * 1.28 - m * (1.0 - smoothstep(0.0, 1.4, length(uv)));
+
+      // Chromatic dispersion vector radiating smoothly from center
+      float r = length(uv);
+      vec2 radialDir = r > 0.001 ? uv / r : vec2(1.0, 0.0);
+      float dispAmt = 0.032 + 0.022 * r + 0.01 * sin(t * 0.45 + r * 2.0);
+      vec2 disp = radialDir * dispAmt;
+
+      // Evaluate R / G / B channels at refracted offsets for real prism dispersion
+      vec2 fR = prismField(p + disp, t);
+      vec2 fG = prismField(p, t + 0.14);
+      vec2 fB = prismField(p - disp, t + 0.28);
+
+      // Blend spectral rainbow coloring with true optical channel split
+      vec3 specR = spectrum(fR.y - 0.10);
+      vec3 specG = spectrum(fG.y);
+      vec3 specB = spectrum(fB.y + 0.10);
+
+      vec3 col = vec3(0.0);
+      col += specR * fR.x * vec3(1.18, 0.52, 0.62);
+      col += specG * fG.x * vec3(0.55, 1.15, 0.82);
+      col += specB * fB.x * vec3(0.52, 0.72, 1.28);
+
+      // Pure white-hot prismatic core where all dispersed waves converge
+      float core = pow(max(clamp(fR.x * fG.x * fB.x * 2.8, 0.0, 1.0), 0.0001), 1.45);
+      col += vec3(0.95, 0.98, 1.0) * core * 0.42;
+
+      // Soft ambient drifting spectral aurora clouds around deep black void
+      vec2 a1 = vec2(sin(t * 0.17) * 0.55, cos(t * 0.13) * 0.42);
+      vec2 a2 = vec2(cos(t * 0.14) * 0.62, sin(t * 0.19) * 0.46);
+      vec2 a3 = vec2(sin(t * 0.11 + 2.1) * 0.48, cos(t * 0.16 + 1.4) * 0.52);
+
+      float glow1 = exp(-dot(uv - a1, uv - a1) * 3.1);
+      float glow2 = exp(-dot(uv - a2, uv - a2) * 2.8);
+      float glow3 = exp(-dot(uv - a3, uv - a3) * 3.3);
+
+      col += spectrum(t * 0.04 + 0.12) * glow1 * 0.11;
+      col += spectrum(t * 0.04 + 0.48) * glow2 * 0.10;
+      col += spectrum(t * 0.04 + 0.82) * glow3 * 0.10;
+
+      // Micro-spectral bokeh sparkles twinkling smoothly along fractal crests
+      vec2 sp = p * 14.0;
+      vec2 si = floor(sp);
+      vec2 sf = fract(sp) - 0.5;
+      float sh = hash(si);
+      if (sh > 0.85) {
+        vec2 off = vec2(hash(si + 13.7), hash(si + 41.3)) - 0.5;
+        float d = length(sf - off * 0.36);
+        float twinkle = 0.5 + 0.5 * sin(t * (1.2 + sh * 2.4) + sh * 40.0);
+        float bokeh = exp(-d * d * 42.0) * twinkle;
+        float mask = smoothstep(0.16, 0.72, fG.x);
+        col += spectrum(sh * 3.0 + t * 0.05) * bokeh * (0.28 + 0.72 * mask);
+      }
+
+      // Deep velvety jet-black contrast & vignette (keeps dark background dominant)
+      float vig = 1.0 - smoothstep(0.28, 1.38, length(uv * vec2(0.88, 1.02)));
+      col *= (0.44 + 0.62 * vig);
+
+      // Gentle HDR tone curve preserving crisp blacks and vivid spectrum
+      col = pow(max(col, vec3(0.0001)), vec3(1.22));
+      col = col / (1.0 + col * 0.42);
+      col *= 1.15;
+
+      // Subtle anti-banding dither on deep jet black
+      col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) * 0.005;
+
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, vertexSrc);
+  const fs = compile(gl.FRAGMENT_SHADER, fragmentSrc);
+  if (!vs || !fs) {
+    canvas.style.display = "none";
+    return;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    canvas.style.display = "none";
+    return;
+  }
+
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW
+  );
+
+  const aPos = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(prog, "uRes");
+  const uTime = gl.getUniformLocation(prog, "uTime");
+  const uMouse = gl.getUniformLocation(prog, "uMouse");
+
+  let targetX = 0.5;
+  let targetY = 0.5;
+  let mouseX = 0.5;
+  let mouseY = 0.5;
+  let rafId = null;
+  let running = true;
+  const start = performance.now();
+  const reducedMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+    const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+    const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    resize();
+    if (reducedMotion) draw(4.5);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    targetX = e.clientX / Math.max(1, window.innerWidth);
+    targetY = 1.0 - e.clientY / Math.max(1, window.innerHeight);
+  }, { passive: true });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      running = false;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    } else if (!reducedMotion && !running) {
+      running = true;
+      rafId = requestAnimationFrame(tick);
+    }
+  });
+
+  function draw(elapsedSec) {
+    mouseX += (targetX - mouseX) * 0.04;
+    mouseY += (targetY - mouseY) * 0.04;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, elapsedSec);
+    gl.uniform2f(uMouse, mouseX, mouseY);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  function tick(now) {
+    if (!running) return;
+    draw((now - start) * 0.001);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  resize();
+  if (reducedMotion) {
+    draw(4.5);
+  } else {
+    rafId = requestAnimationFrame(tick);
+  }
+})();
+</script>
+
+</body>
+</html>
